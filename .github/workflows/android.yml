@@ -30,12 +30,26 @@ jobs:
       - name: Prepare web assets
         run: |
           mkdir -p www
-          cp index.html www/index.html
+          cat index.part00 index.part01 index.part02 index.part03 > www/index.html
           npx cap init "兄弟，你宿舍有问题！" com.xuaotian.galgame407 --web-dir www
           npx cap add android
           npx cap sync android
           sed -i 's/android:configChanges=/android:screenOrientation="landscape" android:configChanges=/' android/app/src/main/AndroidManifest.xml
           grep -o 'screenOrientation="landscape"' android/app/src/main/AndroidManifest.xml
+          base64 -d icon.png.b64 > /tmp/icon.png
+          pip install -q pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import os
+          icon=Image.open('/tmp/icon.png').convert('RGB')
+          sizes={'mipmap-mdpi':48,'mipmap-hdpi':72,'mipmap-xhdpi':96,'mipmap-xxhdpi':144,'mipmap-xxxhdpi':192}
+          for d,s in sizes.items():
+              for name in ('ic_launcher.png','ic_launcher_round.png','ic_launcher_foreground.png'):
+                  p=f'android/app/src/main/res/{d}/{name}'
+                  if os.path.exists(p):
+                      icon.resize((s,s),Image.LANCZOS).save(p)
+                      print('icon',p)
+          PY
       - name: Build debug APK
         run: |
           cd android
